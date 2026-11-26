@@ -3832,8 +3832,8 @@ DRWAV_PRIVATE drwav_bool32 drwav_init__internal(drwav* pWav, drwav_chunk_proc on
         translatedFormatTag = drwav_bytes_to_u16_ex(fmt.subFormat + 0, pWav->container);
     }
 
-    /* Some files have unreliable fact counts. Only use RIFF fact counts for Microsoft ADPCM, after the format is known. */
-    if ((pWav->container == drwav_container_riff || pWav->container == drwav_container_rifx) && translatedFormatTag != DR_WAVE_FORMAT_ADPCM) {
+    /* Some files have unreliable fact counts. Only use the declared count for ADPCM in RIFF, RIFX and RF64. */
+    if ((pWav->container == drwav_container_riff || pWav->container == drwav_container_rifx || pWav->container == drwav_container_rf64) && !drwav__is_compressed_format_tag(translatedFormatTag)) {
         sampleCountFromFactChunk = 0;
     }
 
