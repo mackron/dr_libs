@@ -4620,12 +4620,16 @@ DRWAV_PRIVATE drwav_uint64 drwav__data_chunk_size_rf64(drwav_uint64 dataChunkSiz
 
 DRWAV_PRIVATE drwav_bool32 drwav_preinit_write(drwav* pWav, const drwav_data_format* pFormat, drwav_bool32 isSequential, drwav_write_proc onWrite, drwav_seek_proc onSeek, void* pUserData, const drwav_allocation_callbacks* pAllocationCallbacks)
 {
-    if (pWav == NULL || onWrite == NULL) {
+    if (pWav == NULL || pFormat == NULL || onWrite == NULL) {
         return DRWAV_FALSE;
     }
 
     if (!isSequential && onSeek == NULL) {
         return DRWAV_FALSE; /* <-- onSeek is required when in non-sequential mode. */
+    }
+
+    if (pFormat->channels == 0) {
+        return DRWAV_FALSE;
     }
 
     /* Not currently supporting compressed formats. Will need to add support for the "fact" chunk before we enable this. */
