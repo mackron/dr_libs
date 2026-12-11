@@ -6158,14 +6158,14 @@ DRWAV_API drwav_bool32 drwav_seek_to_pcm_frame(drwav* pWav, drwav_uint64 targetF
         return DRWAV_FALSE;
     }
 
-    /* If there are no samples, just return DRWAV_TRUE without doing anything. */
+    /* If there are no samples, just return DRWAV_TRUE without doing anything when seeking to the start. */
     if (pWav->totalPCMFrameCount == 0) {
-        return DRWAV_TRUE;
+        return (targetFrameIndex == 0) ? DRWAV_TRUE : DRWAV_FALSE;
     }
 
-    /* Make sure the sample is clamped. */
+    /* Seeking beyond the end of the file is an error. Leave the decoder state unchanged so the caller can keep reading. */
     if (targetFrameIndex > pWav->totalPCMFrameCount) {
-        targetFrameIndex = pWav->totalPCMFrameCount;
+        return DRWAV_FALSE;
     }
 
     /*

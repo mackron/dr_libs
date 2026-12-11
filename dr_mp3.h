@@ -4675,6 +4675,28 @@ DRMP3_API drmp3_bool32 drmp3_seek_to_pcm_frame(drmp3* pMP3, drmp3_uint64 frameIn
         return DRMP3_FALSE;
     }
 
+    /*
+    Seeking beyond the end of the file is an error when the length is known. Leave the decoder state unchanged so the
+    caller can keep reading. The frame count is adjusted for delay and padding the same way as in
+    drmp3_get_pcm_frame_count() so it matches the length reported to the caller. When the length is unknown
+    (totalPCMFrameCount == DRMP3_UINT64_MAX) the seek is attempted as before.
+    */
+    if (pMP3->totalPCMFrameCount != DRMP3_UINT64_MAX) {
+        drmp3_uint64 totalPCMFrameCount = pMP3->totalPCMFrameCount;
+
+        if (totalPCMFrameCount >= pMP3->delayInPCMFrames) {
+            totalPCMFrameCount -= pMP3->delayInPCMFrames;
+        }
+
+        if (totalPCMFrameCount >= pMP3->paddingInPCMFrames) {
+            totalPCMFrameCount -= pMP3->paddingInPCMFrames;
+        }
+
+        if (frameIndex > totalPCMFrameCount) {
+            return DRMP3_FALSE;
+        }
+    }
+
     if (frameIndex == 0) {
         return drmp3_seek_to_start_of_stream(pMP3);
     }
