@@ -12593,9 +12593,14 @@ DRFLAC_API drflac_bool32 drflac_seek_to_pcm_frame(drflac* pFlac, drflac_uint64 p
         drflac_bool32 wasSuccessful = DRFLAC_FALSE;
         drflac_uint64 originalPCMFrame = pFlac->currentPCMFrame;
 
-        /* Clamp the sample to the end only when the length is known. */
+        /*
+        Seeking beyond the end of the file is an error when the length is known. Leave the decoder state unchanged
+        so the caller can keep reading. When the length is unknown (totalPCMFrameCount == 0, for example when the
+        STREAMINFO total is unset) the seek is attempted as before, and the recovery below restores the original
+        position if it fails.
+        */
         if (pFlac->totalPCMFrameCount != 0 && pcmFrameIndex > pFlac->totalPCMFrameCount) {
-            pcmFrameIndex = pFlac->totalPCMFrameCount;
+            return DRFLAC_FALSE;
         }
 
         /* If the target sample and the current sample are in the same frame we just move the position forward. */
