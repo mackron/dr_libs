@@ -1332,6 +1332,12 @@ DRFLAC_API drflac_bool32 drflac_next_cuesheet_track(drflac_cuesheet_track_iterat
 #endif
 /* End Inline */
 
+#if defined(__GNUC__) || defined(__clang__)
+    #define DRFLAC_FUNC_UNUSED __attribute__((__unused__))
+#else
+    #define DRFLAC_FUNC_UNUSED
+#endif
+
 /*
 Intrinsics Support
 
@@ -1400,7 +1406,7 @@ Unfortuantely dr_flac depends on this for a few things so we're just going to di
         #endif
     #else
         #if defined(__GNUC__) || defined(__clang__)
-            static void drflac__cpuid(int info[4], int fid)
+            static void DRFLAC_FUNC_UNUSED drflac__cpuid(int info[4], int fid)
             {
                 /*
                 It looks like the -fPIC option uses the ebx register which GCC complains about. We can work around this by just using a different register, the
