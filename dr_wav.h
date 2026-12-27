@@ -3482,8 +3482,13 @@ DRWAV_PRIVATE drwav_bool32 drwav_init__internal(drwav* pWav, drwav_chunk_proc on
 
             if (header.sizeInBytes > 16) {
                 drwav_uint8 fmt_cbSize[2];
+                drwav_uint16 extendedSize;
                 int bytesReadSoFar = 0;
                 drwav_uint64 leftoverBytes;
+
+                if (header.sizeInBytes < 18) {
+                    return DRWAV_FALSE;
+                }
 
                 if (pWav->onRead(pWav->pUserData, fmt_cbSize, sizeof(fmt_cbSize)) != sizeof(fmt_cbSize)) {
                     return DRWAV_FALSE;    /* Expecting more data. */
@@ -3493,7 +3498,14 @@ DRWAV_PRIVATE drwav_bool32 drwav_init__internal(drwav* pWav, drwav_chunk_proc on
                 bytesReadSoFar = 18;
 
                 fmt.extendedSize = drwav_bytes_to_u16_ex(fmt_cbSize, pWav->container);
-                if (fmt.extendedSize > 0) {
+                extendedSize = fmt.extendedSize;
+
+                /* PCM does not require extended data. Ignore a cbSize that extends beyond the fmt chunk. */
+                if (fmt.formatTag == DR_WAVE_FORMAT_PCM && extendedSize > header.sizeInBytes - bytesReadSoFar) {
+                    extendedSize = (drwav_uint16)(header.sizeInBytes - bytesReadSoFar);
+                }
+
+                if (extendedSize > 0) {
                     /* Simple validation. */
                     if (fmt.formatTag == DR_WAVE_FORMAT_EXTENSIBLE) {
                         if (fmt.extendedSize != 22) {
@@ -3512,13 +3524,13 @@ DRWAV_PRIVATE drwav_bool32 drwav_init__internal(drwav* pWav, drwav_chunk_proc on
                         fmt.channelMask        = drwav_bytes_to_u32_ex(fmtext + 2, pWav->container);
                         drwav_bytes_to_guid(fmtext + 6, fmt.subFormat);
                     } else {
-                        if (pWav->onSeek(pWav->pUserData, fmt.extendedSize, DRWAV_SEEK_CUR) == DRWAV_FALSE) {
+                        if (pWav->onSeek(pWav->pUserData, extendedSize, DRWAV_SEEK_CUR) == DRWAV_FALSE) {
                             return DRWAV_FALSE;
                         }
                     }
-                    cursor += fmt.extendedSize;
+                    cursor += extendedSize;
 
-                    bytesReadSoFar += fmt.extendedSize;
+                    bytesReadSoFar += extendedSize;
                 }
 
                 /* Seek past any leftover bytes. For w64 the leftover will be defined based on the chunk size. */
