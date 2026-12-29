@@ -8639,10 +8639,10 @@ DRWAV_API drwav_bool32 drwav_guid_equal(const drwav_uint8 a[16], const drwav_uin
 DRWAV_API drwav_bool32 drwav_fourcc_equal(const drwav_uint8* a, const char* b)
 {
     return
-        a[0] == b[0] &&
-        a[1] == b[1] &&
-        a[2] == b[2] &&
-        a[3] == b[3];
+        a[0] == (drwav_uint8)b[0] &&
+        a[1] == (drwav_uint8)b[1] &&
+        a[2] == (drwav_uint8)b[2] &&
+        a[3] == (drwav_uint8)b[3];
 }
 
 #ifdef __MRC__
