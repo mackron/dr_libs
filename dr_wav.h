@@ -3108,7 +3108,7 @@ DRWAV_PRIVATE drwav_uint64 drwav__metadata_process_chunk(drwav__metadata_parser*
             if (subchunkBytesRead < subchunkDataSize) {
                 drwav_uint64 bytesToSeek = subchunkDataSize - subchunkBytesRead;
 
-                if (!pParser->onSeek(pParser->pReadSeekUserData, (int)bytesToSeek, DRWAV_SEEK_CUR)) {
+                if (!drwav__seek_forward(pParser->onSeek, bytesToSeek, pParser->pReadSeekUserData)) {
                     break;
                 }
                 bytesRead += bytesToSeek;
