@@ -264,6 +264,7 @@ Low Level Push API
 typedef struct
 {
     int frame_bytes;
+    int frame_offset;
     int channels;
     int sample_rate;
     int layer;  /* Set to 0 when no complete MP3 frame is available. Otherwise set to 1, 2 or 3. */
@@ -2371,6 +2372,7 @@ DRMP3_API int drmp3dec_decode_frame(drmp3dec *dec, const drmp3_uint8 *mp3, int m
     hdr = mp3 + i;
     DRMP3_COPY_MEMORY(dec->header, hdr, DRMP3_HDR_SIZE);
     info->frame_bytes = i + frame_size;
+    info->frame_offset = i;
     info->channels = DRMP3_HDR_IS_MONO(hdr) ? 1 : 2;
     info->sample_rate = drmp3_hdr_sample_rate_hz(hdr);
     info->layer = 4 - DRMP3_HDR_GET_LAYER(hdr);
