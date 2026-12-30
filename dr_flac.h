@@ -1387,19 +1387,35 @@ Unfortuantely dr_flac depends on this for a few things so we're just going to di
 #endif
 
 /* Compile-time CPU feature support. */
+#if defined(_MSC_VER) && _MSC_VER >= 1500 && (defined(DRFLAC_X86) || defined(DRFLAC_X64)) && !defined(__clang__)
+    #define DRFLAC_HAS_LZCNT_INTRINSIC
+#elif (defined(__GNUC__) && ((__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 7)))
+    #define DRFLAC_HAS_LZCNT_INTRINSIC
+#elif defined(__clang__)
+    #if defined(__has_builtin)
+        #if __has_builtin(__builtin_clzll) || __has_builtin(__builtin_clzl)
+            #define DRFLAC_HAS_LZCNT_INTRINSIC
+        #endif
+    #endif
+#endif
+
 #if !defined(DR_FLAC_NO_SIMD) && (defined(DRFLAC_X86) || defined(DRFLAC_X64))
-    #if defined(_MSC_VER) && !defined(__clang__)
-        #if _MSC_VER >= 1400
+    #if !defined(DRFLAC_NO_CPUID)
+        #if defined(_MSC_VER) && _MSC_VER >= 1400 && !defined(__clang__)
+            #define DRFLAC_HAS_CPUID
+        #elif (defined(__GNUC__) || defined(__clang__)) && defined(DRFLAC_HAS_LZCNT_INTRINSIC)
+            #define DRFLAC_HAS_CPUID
+        #endif
+    #endif
+
+    #if defined(DRFLAC_HAS_CPUID)
+        #if defined(_MSC_VER) && !defined(__clang__)
             #include <intrin.h>
             static void drflac__cpuid(int info[4], int fid)
             {
                 __cpuid(info, fid);
             }
         #else
-            #define DRFLAC_NO_CPUID
-        #endif
-    #else
-        #if defined(__GNUC__) || defined(__clang__)
             static void drflac__cpuid(int info[4], int fid)
             {
                 /*
@@ -1422,12 +1438,8 @@ Unfortuantely dr_flac depends on this for a few things so we're just going to di
                     );
                 #endif
             }
-        #else
-            #define DRFLAC_NO_CPUID
         #endif
     #endif
-#else
-    #define DRFLAC_NO_CPUID
 #endif
 
 static DRFLAC_INLINE drflac_bool32 drflac_has_sse2(void)
@@ -1439,7 +1451,7 @@ static DRFLAC_INLINE drflac_bool32 drflac_has_sse2(void)
         #elif (defined(_M_IX86_FP) && _M_IX86_FP == 2) || defined(__SSE2__)
             return DRFLAC_TRUE;    /* If the compiler is allowed to freely generate SSE2 code we can assume support. */
         #else
-            #if defined(DRFLAC_NO_CPUID)
+            #if !defined(DRFLAC_HAS_CPUID)
                 return DRFLAC_FALSE;
             #else
                 int info[4];
@@ -1462,7 +1474,7 @@ static DRFLAC_INLINE drflac_bool32 drflac_has_sse41(void)
         #if defined(__SSE4_1__) || defined(__AVX__)
             return DRFLAC_TRUE;    /* If the compiler is allowed to freely generate SSE41 code we can assume support. */
         #else
-            #if defined(DRFLAC_NO_CPUID)
+            #if !defined(DRFLAC_HAS_CPUID)
                 return DRFLAC_FALSE;
             #else
                 int info[4];
@@ -1478,18 +1490,6 @@ static DRFLAC_INLINE drflac_bool32 drflac_has_sse41(void)
 #endif
 }
 
-
-#if defined(_MSC_VER) && _MSC_VER >= 1500 && (defined(DRFLAC_X86) || defined(DRFLAC_X64)) && !defined(__clang__)
-    #define DRFLAC_HAS_LZCNT_INTRINSIC
-#elif (defined(__GNUC__) && ((__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 7)))
-    #define DRFLAC_HAS_LZCNT_INTRINSIC
-#elif defined(__clang__)
-    #if defined(__has_builtin)
-        #if __has_builtin(__builtin_clzll) || __has_builtin(__builtin_clzl)
-            #define DRFLAC_HAS_LZCNT_INTRINSIC
-        #endif
-    #endif
-#endif
 
 #if defined(_MSC_VER) && _MSC_VER >= 1400 && !defined(__clang__)
     #define DRFLAC_HAS_BYTESWAP16_INTRINSIC
@@ -1689,7 +1689,7 @@ DRFLAC_API const char* drflac_version_string(void)
 static drflac_bool32 drflac__gIsLZCNTSupported = DRFLAC_FALSE;
 #endif
 
-#ifndef DRFLAC_NO_CPUID
+#if !defined(DR_FLAC_NO_SIMD) && (defined(DRFLAC_X86) || defined(DRFLAC_X64))
 static drflac_bool32 drflac__gIsSSE2Supported  = DRFLAC_FALSE;
 static drflac_bool32 drflac__gIsSSE41Supported = DRFLAC_FALSE;
 
@@ -1705,7 +1705,7 @@ DRFLAC_NO_THREAD_SANITIZE static void drflac__init_cpu_caps(void)
 
     if (!isCPUCapsInitialized) {
         /* LZCNT */
-#if defined(DRFLAC_HAS_LZCNT_INTRINSIC)
+#if defined(DRFLAC_HAS_CPUID) && defined(DRFLAC_HAS_LZCNT_INTRINSIC)
         int info[4] = {0};
         drflac__cpuid(info, 0x80000001);
         drflac__gIsLZCNTSupported = (info[2] & (1 << 5)) != 0;
