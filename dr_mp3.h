@@ -3287,6 +3287,9 @@ static drmp3_bool32 drmp3_init_internal(drmp3* pMP3, drmp3_read_proc onRead, drm
     if (firstFramePCMFrameCount > 0) {
         DRMP3_ASSERT(pFirstFrameData != NULL);
 
+        pFirstFrameData += firstFrameInfo.frame_offset;
+        firstFrameInfo.frame_bytes -= firstFrameInfo.frame_offset;
+
         /*
         It might be a header. If so, we need to clear out the cached PCM frames in order to trigger a reload of fresh
         data when decoding starts. We can assume all validation has already been performed to check if this is a valid
