@@ -3485,6 +3485,10 @@ DRWAV_PRIVATE drwav_bool32 drwav_init__internal(drwav* pWav, drwav_chunk_proc on
                 int bytesReadSoFar = 0;
                 drwav_uint64 leftoverBytes;
 
+                if (header.sizeInBytes < 18) {
+                    return DRWAV_FALSE;
+                }
+
                 if (pWav->onRead(pWav->pUserData, fmt_cbSize, sizeof(fmt_cbSize)) != sizeof(fmt_cbSize)) {
                     return DRWAV_FALSE;    /* Expecting more data. */
                 }
@@ -3493,7 +3497,7 @@ DRWAV_PRIVATE drwav_bool32 drwav_init__internal(drwav* pWav, drwav_chunk_proc on
                 bytesReadSoFar = 18;
 
                 fmt.extendedSize = drwav_bytes_to_u16_ex(fmt_cbSize, pWav->container);
-                if (fmt.extendedSize > 0) {
+                if (fmt.formatTag != DR_WAVE_FORMAT_PCM && fmt.extendedSize > 0) {
                     /* Simple validation. */
                     if (fmt.formatTag == DR_WAVE_FORMAT_EXTENSIBLE) {
                         if (fmt.extendedSize != 22) {
