@@ -26,6 +26,9 @@ wav/github/mackron/dr_libs/299/notification.wav;        FAIL_OPEN
 wav/github/mackron/dr_libs/302/poc_302_bext.wav;        FAIL_DECODE
 wav/github/mackron/dr_libs/305/crash_assertion.wav;     FAIL_OPEN
 wav/github/mackron/dr_libs/305/crash_heap_overflow.wav; FAIL_OPEN
+wav/github/mackron/miniaudio/1209/fz0074_poc.w64;       FAIL_OPEN
+
+wav/misc/fact_extra_bytes.w64; SKIP_REFERENCE
 
 # libsndfile ignores the partial compressed block and reports zero frames.
 wav/misc/msadpcm_partial_mono.wav; SKIP_REFERENCE

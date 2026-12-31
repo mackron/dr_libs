@@ -3575,6 +3575,19 @@ DRWAV_PRIVATE drwav_bool32 drwav_init__internal(drwav* pWav, drwav_chunk_proc on
             }
         }
 
+        if (pWav->container == drwav_container_w64 && hasKnownFileSize) {
+            drwav_uint64 bytesAvailable;
+
+            if (cursor > (drwav_uint64)fileSize) {
+                return DRWAV_FALSE;
+            }
+
+            bytesAvailable = (drwav_uint64)fileSize - cursor;
+            if (chunkSize > bytesAvailable || header.paddingSize > bytesAvailable - chunkSize) {
+                return DRWAV_FALSE;
+            }
+        }
+
         /* "fact". This is optional. Can use this to get the sample count which is useful for compressed formats. For RF64 we retrieved the sample count from the ds64 chunk earlier. */
         if (((pWav->container == drwav_container_riff || pWav->container == drwav_container_rifx || pWav->container == drwav_container_rf64) && drwav_fourcc_equal(header.id.fourcc, "fact")) ||
             ((pWav->container == drwav_container_w64) && drwav_guid_equal(header.id.guid, drwavGUID_W64_FACT))) {
