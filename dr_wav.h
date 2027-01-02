@@ -3364,6 +3364,10 @@ DRWAV_PRIVATE drwav_bool32 drwav_init__internal(drwav* pWav, drwav_chunk_proc on
             return DRWAV_FALSE; /* Expecting "ds64". */
         }
 
+        if (header.sizeInBytes < 24) {
+            return DRWAV_FALSE;
+        }
+
         bytesRemainingInChunk = header.sizeInBytes + header.paddingSize;
 
         /* We don't care about the size of the RIFF chunk - skip it. */
